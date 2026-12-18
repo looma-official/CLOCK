@@ -5,8 +5,11 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'CLOCK-Android-Project-v1.1-FIXED.zip'
       - '.github/workflows/build-apk.yml'
-      - 'CLOCK-Android-Project-v1.1.zip'
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -22,6 +25,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -29,15 +35,20 @@ jobs:
 
       - name: Extract Android project
         run: |
-          unzip -q CLOCK-Android-Project-v1.1.zip -d project
+          test -f CLOCK-Android-Project-v1.1-FIXED.zip
+          mkdir -p project
+          unzip -q CLOCK-Android-Project-v1.1-FIXED.zip -d project
+          test -f project/CLOCK/settings.gradle.kts
+          test -f project/CLOCK/app/build.gradle.kts
 
       - name: Build APK
-        run: |
-          gradle -p project/CLOCK assembleDebug
+        run: gradle -p project/CLOCK --no-daemon assembleDebug
 
       - name: Save APK
         uses: actions/upload-artifact@v4
         with:
           name: CLOCK-APK
           path: project/CLOCK/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
           
